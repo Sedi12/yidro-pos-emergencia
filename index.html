@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>YIDRO POS Emergencia</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#0f172a; --panel:#1e293b; --panel2:#334155; --text:#e2e8f0; --muted:#94a3b8;
+  --accent:#f59e0b; --green:#22c55e; --red:#ef4444; --blue:#3b82f6;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;padding-bottom:80px}
+header{position:sticky;top:0;z-index:20;background:var(--panel);padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+header h1{font-size:16px;font-weight:700;flex:1;color:var(--accent)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.dot.on{background:var(--green)} .dot.off{background:var(--red)}
+#estadoTxt{font-size:12px;color:var(--muted)}
+button{border:0;border-radius:10px;cursor:pointer;font-size:15px;font-weight:600;color:var(--text)}
+.btn{background:var(--panel2);padding:10px 14px}
+.btn.primary{background:var(--accent);color:#111}
+.btn.green{background:var(--green);color:#052e12}
+.btn.red{background:var(--red)}
+.btn:disabled{opacity:.45;cursor:default}
+main{padding:12px;max-width:900px;margin:0 auto}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:12px;background:var(--panel);border-radius:12px;font-size:15px;position:relative}
+.tabs button.active{background:var(--accent);color:#111}
+.badge{position:absolute;top:-6px;right:-4px;background:var(--red);color:#fff;font-size:11px;min-width:20px;height:20px;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.card{background:var(--panel);border-radius:14px;padding:14px;margin-bottom:12px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--panel2);background:var(--bg);color:var(--text);font-size:16px}
+input:focus,select:focus{outline:2px solid var(--accent)}
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.prod{background:var(--panel);border-radius:12px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:6px;border:1px solid transparent}
+.prod:active{border-color:var(--accent)}
+.prod img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--panel2)}
+.prod .nm{font-size:13px;line-height:1.25;min-height:2.5em}
+.prod .pr{font-weight:700;color:var(--accent)}
+.prod .st{font-size:11px;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center}
+.cart-item{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--panel2)}
+.cart-item .info{flex:1;min-width:0}
+.cart-item .nm{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cart-item input.precio{width:110px;padding:8px;font-size:14px}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:36px;height:36px;background:var(--panel2);border-radius:8px;font-size:18px}
+.tot{display:flex;justify-content:space-between;font-size:15px;padding:6px 0}
+.tot.grand{font-size:22px;font-weight:800;color:var(--accent)}
+.pay-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.pay-btns button{padding:12px 4px;background:var(--panel2);border-radius:10px;font-size:13px}
+.pay-btns button.sel{background:var(--blue)}
+.venta{background:var(--panel);border-radius:12px;padding:12px;margin-bottom:10px}
+.venta .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.venta .fol{font-weight:700}
+.pill{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:700}
+.pill.pend{background:#7c2d12;color:#fdba74}
+.pill.sync{background:#14532d;color:#86efac}
+.pill.err{background:#7f1d1d;color:#fca5a5}
+.venta .det{font-size:13px;color:var(--muted)}
+.fixedbar{position:fixed;bottom:0;left:0;right:0;background:var(--panel);padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 -2px 12px rgba(0,0,0,.5);z-index:20}
+.fixedbar .t{flex:1;font-size:18px;font-weight:800;color:var(--accent)}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--panel2);padding:12px 20px;border-radius:12px;z-index:50;display:none;max-width:90%;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}
+.modal .box{background:var(--panel);border-radius:20px 20px 0 0;padding:20px;width:100%;max-width:600px;max-height:88vh;overflow-y:auto}
+.modal h3{margin-bottom:12px}
+label{font-size:13px;color:var(--muted);display:block;margin:10px 0 4px}
+h2{font-size:16px;margin-bottom:8px}
+.empty{text-align:center;color:var(--muted);padding:30px 10px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="dot" id="dot"></div>
+  <h1>YIDRO POS Emergencia</h1>
+  <span id="estadoTxt">verificando…</span>
+  <button class="btn" id="btnRefresh" title="Actualizar catálogo">⟳</button>
+</header>
+
+<main>
+  <div class="tabs">
+    <button id="tabVender" class="active" onclick="setTab('vender')">Vender</button>
+    <button id="tabVentas" onclick="setTab('ventas')">Ventas <span class="badge" id="badgePend" style="display:none">0</span></button>
+  </div>
+
+  <!-- ══ TAB VENDER ══ -->
+  <section id="secVender">
+    <input id="buscar" placeholder="Buscar producto por nombre o código…" autocomplete="off">
+    <div class="row" style="margin-top:8px">
+      <button class="btn" style="flex:1" onclick="abrirRapido()">＋ Producto rápido (no está en catálogo)</button>
+    </div>
+    <div class="hint" id="catInfo">Catálogo: —</div>
+    <div class="prod-grid" id="grid"></div>
+  </section>
+
+  <!-- ══ TAB VENTAS ══ -->
+  <section id="secVentas" style="display:none">
+    <div class="row" style="margin-bottom:10px">
+      <button class="btn green" style="flex:1" id="btnSync" onclick="sincronizar()">⇅ Sincronizar ventas pendientes</button>
+    </div>
+    <div id="listaVentas"></div>
+  </section>
+</main>
+
+<!-- barra carrito -->
+<div class="fixedbar" id="barCarrito" style="display:none">
+  <div class="t" id="barTotal">₡0</div>
+  <button class="btn" onclick="vaciarCarrito()">Vaciar</button>
+  <button class="btn primary" onclick="abrirCobro()" id="btnCobrar">Cobrar (0)</button>
+</div>
+
+<!-- modal cobro -->
+<div class="modal" id="mCobro">
+  <div class="box">
+    <h3>Cobrar venta</h3>
+    <div id="cobroItems"></div>
+    <div class="tot grand"><span>TOTAL</span><span id="cobroTotal">₡0</span></div>
+    <label>Vendedor(a)</label>
+    <select id="selVendedor"></select>
+    <label>Método de pago</label>
+    <div class="pay-btns" id="payBtns">
+      <button data-m="cash" class="sel">💵 Efectivo</button>
+      <button data-m="sinpe">📱 SINPE</button>
+      <button data-m="card">💳 Tarjeta</button>
+      <button data-m="mixed">🔀 Mixto</button>
+    </div>
+    <div id="mixtoBox" style="display:none">
+      <label>Efectivo (₡)</label><input type="number" id="mixCash" inputmode="numeric" value="0">
+      <label>SINPE (₡)</label><input type="number" id="mixSinpe" inputmode="numeric" value="0">
+      <label>Tarjeta (₡)</label><input type="number" id="mixCard" inputmode="numeric" value="0">
+    </div>
+    <label>Teléfono del cliente (opcional)</label>
+    <input id="telCliente" inputmode="tel" placeholder="8888-8888">
+    <div class="row" style="margin-top:16px">
+      <button class="btn" style="flex:1" onclick="cerrarModal('mCobro')">Cancelar</button>
+      <button class="btn green" style="flex:2" onclick="guardarVenta()">✔ Registrar venta</button>
+    </div>
+    <p class="hint">La venta se guarda EN ESTE DISPOSITIVO y se sube sola al sistema cuando el servidor vuelva.</p>
+  </div>
+</div>
+
+<!-- modal producto rápido -->
+<div class="modal" id="mRapido">
+  <div class="box">
+    <h3>Producto rápido</h3>
+    <label>Nombre</label><input id="rapNombre" placeholder="Ej: Silla usada showroom">
+    <label>Precio (₡)</label><input id="rapPrecio" type="number" inputmode="numeric">
+    <div class="row" style="margin-top:16px">
+      <button class="btn" style="flex:1" onclick="cerrarModal('mRapido')">Cancelar</button>
+      <button class="btn primary" style="flex:1" onclick="agregarRapido()">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+const API = 'https://pos.yidro.online/api_pos.php';
+const LS = {
+  cat: 'ypos_catalogo',      // {ts, products:[], sellers:[]}
+  ventas: 'ypos_ventas',     // [{folio,ts,items,payments,seller_id,seller_name,tel,total,status,order_id,error}]
+};
+let catalogo = load(LS.cat) || {ts:0, products:[], sellers:[]};
+let ventas   = load(LS.ventas) || [];
+let carrito  = [];   // {key,id,name,price,qty,is_quick}
+let payMode  = 'cash';
+let serverOK = false;
+let syncing  = false;
+
+function load(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+function save(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+function fmt(n){ return '₡' + Math.round(n).toLocaleString('es-CR'); }
+function toast(msg, ms=2600){ const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', ms); }
+function esc(s){ const d=document.createElement('div'); d.textContent=s??''; return d.innerHTML; }
+
+async function apiGet(params, timeout=12000){
+  const ctl = new AbortController();
+  const h = setTimeout(()=>ctl.abort(), timeout);
+  try{
+    const r = await fetch(API+'?'+new URLSearchParams(params), {signal:ctl.signal});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return await r.json();
+  } finally { clearTimeout(h); }
+}
+async function apiPost(body, timeout=25000){
+  const ctl = new AbortController();
+  const h = setTimeout(()=>ctl.abort(), timeout);
+  try{
+    const r = await fetch(API+'?action='+encodeURIComponent(body.action), {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body), signal:ctl.signal
+    });
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return await r.json();
+  } finally { clearTimeout(h); }
+}
+
+// ── estado del servidor ─────────────────────────────────────────
+async function chequearServidor(){
+  const dot=document.getElementById('dot'), txt=document.getElementById('estadoTxt');
+  try{
+    await apiGet({action:'categories'}, 8000);
+    serverOK = true; dot.className='dot on'; txt.textContent='Servidor OK';
+    if (ventas.some(v=>v.status==='pendiente') && !syncing) sincronizar(true);
+  }catch(e){
+    serverOK = false; dot.className='dot off'; txt.textContent='SIN SERVIDOR — modo offline';
+  }
+}
+
+// ── catálogo ────────────────────────────────────────────────────
+async function refrescarCatalogo(manual){
+  const btn=document.getElementById('btnRefresh'); btn.disabled=true;
+  try{
+    const cats = await apiGet({action:'categories'});
+    const porId = new Map();
+    const base = await apiGet({action:'products', q:''});
+    (Array.isArray(base)?base:[]).forEach(p=>porId.set(p.id,p));
+    for(const c of (Array.isArray(cats)?cats:[])){
+      try{
+        const ps = await apiGet({action:'products', category_id:c.id});
+        (Array.isArray(ps)?ps:[]).forEach(p=>porId.set(p.id,p));
+      }catch(e){ /* categoría que falle no bloquea el resto */ }
+    }
+    let sellers = catalogo.sellers || [];
+    try{
+      const u = await apiGet({action:'users_list'});
+      if(u && Array.isArray(u.users)){
+        sellers = u.users.filter(x=>x.pos_access || (x.roles||[]).some(r=>['administrator','shop_manager'].includes(r)))
+                         .map(x=>({id:x.id, name:x.name}));
+      }
+    }catch(e){}
+    catalogo = {ts: Date.now(), products:[...porId.values()], sellers};
+    save(LS.cat, catalogo);
+    pintarCatalogo(); pintarVendedores();
+    if(manual) toast('Catálogo actualizado: '+catalogo.products.length+' productos');
+  }catch(e){
+    if(manual) toast('No se pudo actualizar (¿servidor caído?). Se usa el catálogo guardado.');
+  } finally { btn.disabled=false; }
+}
+
+function pintarCatalogo(){
+  const q = document.getElementById('buscar').value.trim().toLowerCase();
+  const info = document.getElementById('catInfo');
+  info.textContent = catalogo.products.length
+    ? `Catálogo: ${catalogo.products.length} productos · guardado ${new Date(catalogo.ts).toLocaleString('es-CR')}`
+    : 'Catálogo vacío: apretá ⟳ arriba cuando haya servidor para descargarlo.';
+  const list = catalogo.products
+    .filter(p => !q || p.name.toLowerCase().includes(q) || (p.sku||'').toLowerCase().includes(q))
+    .slice(0, 60);
+  document.getElementById('grid').innerHTML = list.map(p=>`
+    <div class="prod" onclick="agregar(${p.id})">
+      <img src="${esc(p.image)}" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="nm">${esc(p.name)}</div>
+      <div class="pr">${fmt(p.price)}</div>
+      <div class="st">${p.manage_stock ? 'Stock: '+p.stock : (p.stock_status==='instock'?'Disponible':'Agotado')}</div>
+    </div>`).join('') || '<div class="empty">Sin resultados</div>';
+}
+
+function pintarVendedores(){
+  const sel = document.getElementById('selVendedor');
+  const prev = localStorage.getItem('ypos_vendedor') || '';
+  sel.innerHTML = '<option value="0">— Sin asignar —</option>' +
+    (catalogo.sellers||[]).map(s=>`<option value="${s.id}" ${String(s.id)===prev?'selected':''}>${esc(s.name)}</option>`).join('');
+}
+
+// ── carrito ─────────────────────────────────────────────────────
+function agregar(id){
+  const p = catalogo.products.find(x=>x.id===id); if(!p) return;
+  const ex = carrito.find(i=>!i.is_quick && i.id===id);
+  if(ex) ex.qty++; else carrito.push({key:'p'+id, id, name:p.name, price:p.price, qty:1, is_quick:false});
+  pintarBarra(); toast(p.name+' agregado', 1200);
+}
+function abrirRapido(){ document.getElementById('rapNombre').value=''; document.getElementById('rapPrecio').value=''; abrirModal('mRapido'); }
+function agregarRapido(){
+  const n=document.getElementById('rapNombre').value.trim(), pr=parseFloat(document.getElementById('rapPrecio').value);
+  if(!n || !(pr>0)) return toast('Poné nombre y precio válido');
+  carrito.push({key:'q'+Date.now(), id:0, name:n, price:pr, qty:1, is_quick:true});
+  cerrarModal('mRapido'); pintarBarra();
+}
+function cambiarQty(key,d){ const i=carrito.find(x=>x.key===key); if(!i)return; i.qty+=d; if(i.qty<1) carrito=carrito.filter(x=>x.key!==key); pintarCobro(); pintarBarra(); }
+function cambiarPrecio(key,v){ const i=carrito.find(x=>x.key===key); if(!i)return; const p=parseFloat(v); if(p>=0) i.price=p; pintarBarra(); actualizarTotalCobro(); }
+function vaciarCarrito(){ carrito=[]; pintarBarra(); }
+function totalCarrito(){ return carrito.reduce((s,i)=>s+i.price*i.qty,0); }
+function pintarBarra(){
+  const bar=document.getElementById('barCarrito');
+  const n=carrito.reduce((s,i)=>s+i.qty,0);
+  bar.style.display = n? 'flex':'none';
+  document.getElementById('barTotal').textContent = fmt(totalCarrito());
+  document.getElementById('btnCobrar').textContent = `Cobrar (${n})`;
+}
+
+// ── cobro ───────────────────────────────────────────────────────
+function abrirCobro(){ if(!carrito.length) return; pintarCobro(); abrirModal('mCobro'); }
+function pintarCobro(){
+  document.getElementById('cobroItems').innerHTML = carrito.map(i=>`
+    <div class="cart-item">
+      <div class="info"><div class="nm">${esc(i.name)}</div></div>
+      <div class="qty">
+        <button onclick="cambiarQty('${i.key}',-1)">−</button><span>${i.qty}</span><button onclick="cambiarQty('${i.key}',1)">＋</button>
+      </div>
+      <input class="precio" type="number" inputmode="numeric" value="${i.price}" onchange="cambiarPrecio('${i.key}',this.value)">
+    </div>`).join('');
+  actualizarTotalCobro();
+}
+function actualizarTotalCobro(){ document.getElementById('cobroTotal').textContent = fmt(totalCarrito()); }
+document.getElementById('payBtns').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  payMode=b.dataset.m;
+  document.querySelectorAll('#payBtns button').forEach(x=>x.classList.toggle('sel', x===b));
+  document.getElementById('mixtoBox').style.display = payMode==='mixed'?'block':'none';
+});
+
+function guardarVenta(){
+  const total = totalCarrito();
+  if(!carrito.length || total<=0) return toast('Carrito vacío');
+  let payments;
+  if(payMode==='mixed'){
+    payments=[];
+    const mc=parseFloat(document.getElementById('mixCash').value)||0;
+    const ms=parseFloat(document.getElementById('mixSinpe').value)||0;
+    const mt=parseFloat(document.getElementById('mixCard').value)||0;
+    if(mc>0)payments.push({method:'cash',amount:mc});
+    if(ms>0)payments.push({method:'sinpe',amount:ms});
+    if(mt>0)payments.push({method:'card',amount:mt});
+    const suma=mc+ms+mt;
+    if(Math.abs(suma-total)>1) return toast(`El pago mixto suma ${fmt(suma)} pero el total es ${fmt(total)}`);
+  } else {
+    payments=[{method:payMode, amount:total}];
+  }
+  const selV=document.getElementById('selVendedor');
+  localStorage.setItem('ypos_vendedor', selV.value);
+  const folio = 'EMG-' + new Date().toISOString().slice(2,10).replace(/-/g,'') + '-' + String(ventas.length+1).padStart(3,'0');
+  ventas.unshift({
+    folio, ts: Date.now(),
+    items: carrito.map(i=>({id:i.id, name:i.name, price:i.price, qty:i.qty, is_quick:i.is_quick})),
+    payments,
+    seller_id: parseInt(selV.value)||0,
+    seller_name: selV.options[selV.selectedIndex]?.text || '',
+    tel: document.getElementById('telCliente').value.trim(),
+    total, status:'pendiente', order_id:null, error:null
+  });
+  save(LS.ventas, ventas);
+  carrito=[]; document.getElementById('telCliente').value='';
+  cerrarModal('mCobro'); pintarBarra(); pintarVentas();
+  toast('✔ Venta '+folio+' guardada ('+fmt(total)+')');
+  if(serverOK) sincronizar(true);
+}
+
+// ── ventas / sync ───────────────────────────────────────────────
+function pintarVentas(){
+  const pend = ventas.filter(v=>v.status==='pendiente').length;
+  const bd=document.getElementById('badgePend');
+  bd.style.display=pend?'flex':'none'; bd.textContent=pend;
+  document.getElementById('listaVentas').innerHTML = ventas.length ? ventas.map((v,ix)=>`
+    <div class="venta">
+      <div class="top">
+        <span class="fol">${v.folio}</span>
+        <span class="pill ${v.status==='sincronizada'?'sync':(v.error?'err':'pend')}">
+          ${v.status==='sincronizada' ? 'EN SISTEMA #'+v.order_id : (v.error?'ERROR':'PENDIENTE')}
+        </span>
+      </div>
+      <div class="det">${new Date(v.ts).toLocaleString('es-CR')} · ${v.items.reduce((s,i)=>s+i.qty,0)} art. · <b>${fmt(v.total)}</b>
+        · ${v.payments.map(p=>p.method).join('+')} ${v.seller_name?'· '+esc(v.seller_name):''}</div>
+      <div class="det">${v.items.map(i=>i.qty+'× '+esc(i.name)).join(', ')}</div>
+      ${v.error?`<div class="det" style="color:#fca5a5">⚠ ${esc(v.error)}</div>`:''}
+    </div>`).join('') : '<div class="empty">Todavía no hay ventas registradas en este dispositivo.</div>';
+}
+
+async function sincronizar(silencioso){
+  if(syncing) return;
+  const pend = ventas.filter(v=>v.status==='pendiente');
+  if(!pend.length){ if(!silencioso) toast('No hay ventas pendientes'); return; }
+  syncing=true;
+  const btn=document.getElementById('btnSync'); btn.disabled=true; btn.textContent='Sincronizando…';
+  let ok=0, fail=0;
+  for(const v of pend){
+    try{
+      const res = await apiPost({
+        action:'create_order',
+        customer_id: 0,
+        customer_phone: v.tel || '',
+        seller_id: v.seller_id,
+        cart: v.items.map(i => i.is_quick
+          ? {is_quick:1, name:i.name, price:i.price, cost:0, quantity:i.qty}
+          : {id:i.id, quantity:i.qty, custom_price:i.price}),
+        payments: v.payments,
+        notes: `⚠️ VENTA MODO EMERGENCIA (${v.folio}) — registrada offline el ${new Date(v.ts).toLocaleString('es-CR')}${v.seller_name?' por '+v.seller_name:''}. Sincronizada automáticamente al volver el servidor.`
+      });
+      if(res && (res.success || res.order_id || res.id)){
+        v.status='sincronizada'; v.order_id = res.order_id || res.id || '?'; v.error=null; ok++;
+      } else {
+        v.error = (res && (res.message||res.error)) || 'Respuesta inesperada del servidor'; fail++;
+      }
+    }catch(e){ v.error = e.name==='AbortError' ? 'Servidor no respondió (timeout)' : String(e.message||e); fail++; }
+    save(LS.ventas, ventas); pintarVentas();
+  }
+  syncing=false; btn.disabled=false; btn.textContent='⇅ Sincronizar ventas pendientes';
+  if(ok) toast(`✔ ${ok} venta(s) subida(s) al sistema${fail?` · ${fail} con error`:''}`, 4000);
+  else if(fail && !silencioso) toast(`No se pudo sincronizar (${fail} con error). Se reintenta solo.`, 4000);
+}
+
+// ── UI helpers ──────────────────────────────────────────────────
+function setTab(t){
+  document.getElementById('secVender').style.display = t==='vender'?'':'none';
+  document.getElementById('secVentas').style.display = t==='ventas'?'':'none';
+  document.getElementById('tabVender').classList.toggle('active', t==='vender');
+  document.getElementById('tabVentas').classList.toggle('active', t==='ventas');
+  if(t==='ventas') pintarVentas();
+}
+function abrirModal(id){ document.getElementById(id).classList.add('open'); }
+function cerrarModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('open'); }));
+document.getElementById('buscar').addEventListener('input', pintarCatalogo);
+document.getElementById('btnRefresh').addEventListener('click', ()=>refrescarCatalogo(true));
+window.addEventListener('online', chequearServidor);
+
+// ── arranque ────────────────────────────────────────────────────
+pintarCatalogo(); pintarVendedores(); pintarVentas(); pintarBarra();
+chequearServidor();
+setInterval(chequearServidor, 60000);
+if(navigator.onLine && Date.now() - (catalogo.ts||0) > 3600e3) refrescarCatalogo(false);
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
